@@ -426,11 +426,13 @@ const server = http.createServer(async (req, res) => {
       for (const dir of ['cache', 'timelapse', 'logs']) {
         try {
           const list = await client.list(dir);
-          dirs[dir] = list.filter(x => !x.isDirectory).map(x => x.name).sort();
+          dirs[dir] = list.filter(x => !x.isDirectory)
+            .map(x => ({ name: x.name, size: Number(x.size) || 0 }))
+            .sort((a, b) => String(a.name).localeCompare(String(b.name)));
         } catch (e) { dirs[dir] = []; }
       }
       let root = [];
-      try { root = (await client.list()).map(x => x.name); } catch (e) {}
+      try { root = (await client.list()).map(x => ({ name: x.name, size: Number(x.size) || 0, dir: !!x.isDirectory })); } catch (e) {}
       res.writeHead(200, {'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store'});
       res.end(JSON.stringify({ ok:true, root, directories: dirs }));
     } catch (e) {
